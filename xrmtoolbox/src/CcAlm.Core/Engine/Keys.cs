@@ -120,29 +120,39 @@ namespace CcAlm.Core.Engine
                     baseKeys[env.Side] = m;
                 }
 
-                // A unique name is Dataverse's own key: the same one in the target is the same record,
-                // whatever else differs. A solution import brings assignment methods over with their
-                // unique names but without their queues, so the name and queue do not pair them, and
-                // creating one is refused because its unique name is taken. The target's record takes
-                // the source's key, so it compares as changed and its children pair under it. A target
-                // record already holding that key stays paired by the key: the source record then
-                // updates it, and no create can clash.
-                if (!t.MatchKeys.Contains(UniqueName) && plan.DataColumns.Contains(UniqueName))
+                // A record the target has under the source record's own id, or under its unique name,
+                // is the same record, whatever else differs. An environment copied from another keeps
+                // the ids, so a queue renamed in the source since then is still that queue; a solution
+                // import brings assignment methods over with their unique names but without their
+                // queues. Paired by name alone they look new, and moving them would create a second
+                // queue next to the first, or be refused because the unique name is taken. The target's
+                // record takes the source's key, so it compares as changed (renamed) and its children
+                // pair under it. A target record already holding that key stays paired by the key: the
+                // source record then updates it instead.
                 {
                     var held = new HashSet<string>(baseKeys[target.Side].Values);
+                    var targetRows = target.Table(t.LogicalName);
+                    var useUnique = !t.MatchKeys.Contains(UniqueName) && plan.DataColumns.Contains(UniqueName);
                     var byUnique = new Dictionary<string, Guid>();
-                    foreach (var kv in target.Table(t.LogicalName))
-                    {
-                        var u = Values.Text(kv.Value.Get(UniqueName)).Trim().ToLowerInvariant();
-                        if (u.Length > 0) byUnique[u] = kv.Key;
-                    }
+                    if (useUnique)
+                        foreach (var kv in targetRows)
+                        {
+                            var u = Values.Text(kv.Value.Get(UniqueName)).Trim().ToLowerInvariant();
+                            if (u.Length > 0) byUnique[u] = kv.Key;
+                        }
                     foreach (var kv in source.Table(t.LogicalName).OrderBy(x => x.Key.ToString(), StringComparer.Ordinal))
                     {
-                        var u = Values.Text(kv.Value.Get(UniqueName)).Trim().ToLowerInvariant();
-                        if (u.Length == 0 || !byUnique.TryGetValue(u, out var tid)) continue;
                         var want = baseKeys[source.Side][kv.Key];
-                        if (!held.Add(want)) continue;
+                        if (held.Contains(want)) continue;
+                        Guid tid;
+                        if (targetRows.ContainsKey(kv.Key)) tid = kv.Key;
+                        else
+                        {
+                            var u = useUnique ? Values.Text(kv.Value.Get(UniqueName)).Trim().ToLowerInvariant() : "";
+                            if (u.Length == 0 || !byUnique.TryGetValue(u, out tid)) continue;
+                        }
                         baseKeys[target.Side][tid] = want;
+                        held.Add(want);
                     }
                 }
 

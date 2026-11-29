@@ -251,6 +251,25 @@ namespace CcAlm.Core.Tests
         }
     }
 
+    public class ProfileTests
+    {
+        [Fact]
+        public void Blocks_creating_a_profile_whose_phone_number_cannot_come_along_but_moves_an_inbound_voice_workstream()
+        {
+            var s = new Scenario(profiles: true);
+            var session = new MigrationSession(s.Dev, s.Test);
+            var diff = session.Compare();
+            var refs = new[] { ("msdyn_liveworkstream", "Outbound profile"), ("msdyn_liveworkstream", "Inbound voice"), ("msdyn_ocvoicechannelsetting", "Outbound voice"), ("msdyn_ocvoicechannelsetting", "Inbound voice line") }
+                .Select(x => T.Row(diff, x.Item1, x.Item2).Ref);
+            var plan = session.BuildPlan(refs);
+            Assert.Equal(new[] { "profileNumber" }, T.Op(plan, "msdyn_liveworkstream", "Outbound profile").Blockers.Select(b => b.Code));
+            Assert.Contains("Outbound and inbound profiles", T.Op(plan, "msdyn_liveworkstream", "Outbound profile").Blockers[0].Message);
+            Assert.Contains(T.Op(plan, "msdyn_ocvoicechannelsetting", "Outbound voice").Blockers, b => b.Code == "profileNumber");
+            Assert.Equal("ready", T.Op(plan, "msdyn_liveworkstream", "Inbound voice").Status);
+            Assert.Equal("ready", T.Op(plan, "msdyn_ocvoicechannelsetting", "Inbound voice line").Status);
+        }
+    }
+
     public class SolutionCopyTests
     {
         [Fact]
@@ -267,6 +286,12 @@ namespace CcAlm.Core.Tests
             Assert.DoesNotContain(method.Fields, f => f.Name == "msdyn_uniquename");
             Assert.Equal(RecordStatus.Equal, T.Row(diff, "msdyn_assignmentconfigurationstep", "Inbound only").Status);
             Assert.Single(T.Rows(diff, "msdyn_assignmentconfiguration", "Inbound only"), r => r.Status == RecordStatus.ExtraInTarget);
+
+            // A queue the target has under the same id, renamed since, is that queue: no second one.
+            var queue = T.Row(diff, "queue", "Mortgage queue");
+            Assert.Equal(RecordStatus.Changed, queue.Status);
+            Assert.Equal(new[] { "name" }, queue.Fields.Select(f => f.Name));
+            Assert.Empty(T.Rows(diff, "queue", "Mortgage"));
 
             var plan = session.BuildPlan(new[] { method.Ref });
             var op = plan.Operations.Single(o => o.Table == "msdyn_assignmentconfiguration");

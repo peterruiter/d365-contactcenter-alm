@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CcAlm.Core.Model;
 
 namespace CcAlm.Core.Engine
 {
@@ -84,6 +85,31 @@ namespace CcAlm.Core.Engine
     /// </summary>
     public static class Planner
     {
+        // Outbound and inbound profiles are voice workstreams whose direction is not plain Inbound, with
+        // a voice channel setting that holds the profile's phone number. Phone numbers belong to the
+        // environment, so the number cannot come along, and the admin center cannot open a profile
+        // without one ("Something went wrong"). Such a profile is created in the target by hand, with
+        // one of its own numbers; after that its other settings move as an update, which leaves the
+        // number alone.
+        const string ProfileNumberMessage = "An outbound, inbound or proactive outbound workstream needs a phone number from the target environment, and phone numbers belong to the environment, so this tool cannot set one. Create it in the target's Copilot Service admin center with one of the target's own numbers (profiles are under Productivity > Outbound and inbound profiles), then compare again: its other settings then move as an update.";
+
+        /// <summary>True for a source profile workstream with a numbered voice channel setting, or for that setting.</summary>
+        static bool NumberedProfile(EnvData source, string table, string key)
+        {
+            if (table != "msdyn_liveworkstream" && table != "msdyn_ocvoicechannelsetting") return false;
+            var src = source.ByKeyOne(table, key);
+            if (src == null) return false;
+            bool IsProfile(Record ws) => ws != null && Convert.ToInt64(ws.Get("msdyn_direction") ?? 0L) != 0;
+            var settings = source.Table("msdyn_ocvoicechannelsetting");
+            if (table == "msdyn_ocvoicechannelsetting")
+            {
+                var wsId = src.GetLookup("msdyn_liveworkstreamid")?.Id;
+                return src.GetLookup("msdyn_phonenumberid") != null && wsId.HasValue
+                    && source.Table("msdyn_liveworkstream").TryGetValue(wsId.Value, out var ws) && IsProfile(ws);
+            }
+            return IsProfile(src) && settings.Values.Any(v => v.GetLookup("msdyn_liveworkstreamid")?.Id == src.Id && v.GetLookup("msdyn_phonenumberid") != null);
+        }
+
         /// <param name="selection">"table|key" refs to move. null plans every new and changed record; an empty list plans nothing.</param>
         /// <param name="includeDependencies">Also plan the new records the selection needs.</param>
         public static Plan Build(DiffModel diff, IEnumerable<string> selection = null, bool includeDependencies = true)
@@ -176,6 +202,8 @@ namespace CcAlm.Core.Engine
                     if (tplan.Intake.Target.TryGetValue(hubKey, out var tgtSet) && !tgtSet.RulesetId.HasValue)
                         o.Blockers.Add(new Blocker { Code = "noIntakeRuleset", Message = $"The target's {o.Context} has no intake rules yet. Add one intake rule there in the admin center, then compare again." });
                 }
+                if (o.Op == "create" && NumberedProfile(diff.Source, o.Table, o.MatchKey))
+                    o.Blockers.Add(new Blocker { Code = "profileNumber", Message = ProfileNumberMessage });
                 if (o.Op == "create" && tplan.Table.Move == "update-only")
                     o.Blockers.Add(new Blocker { Code = "updateOnly", Message = $"{o.TableLabel} exist once per environment and are never created by this tool. Create it in the target first, then compare again." });
                 if (o.Op == "create")

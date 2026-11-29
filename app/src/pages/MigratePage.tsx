@@ -35,7 +35,7 @@ export function MigratePage({ m }: { m: Migration }) {
           <h1 className="t-h2">Move contact center configuration</h1>
           <p className="page-head__lead">
             Compare two environments, choose what to move, check every dependency, then dry-run and apply. Records are
-            matched by name, never by GUID.
+            matched by name, so their IDs may differ.
           </p>
         </div>
       </div>

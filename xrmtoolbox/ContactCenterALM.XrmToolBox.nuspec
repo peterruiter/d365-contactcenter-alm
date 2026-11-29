@@ -21,7 +21,7 @@
     <projectUrl>https://github.com/peterruiter/d365-contactcenter-alm</projectUrl>
     <repository type="git" url="https://github.com/peterruiter/d365-contactcenter-alm.git" />
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
-    <description>Compare and move Dynamics 365 Contact Center configuration between environments: workstreams with their routing configurations, work classification and route-to-queue rules, queues, rulesets, templates, capacity profiles and channels. Records are matched by name, never by GUID. Every dependency is checked before anything runs; then dry run, apply with a check afterwards that the target matches the source, and rollback from a snapshot.</description>
+    <description>Compare and move Dynamics 365 Contact Center configuration between environments: workstreams with their routing configurations, work classification and route-to-queue rules, queues, rulesets, templates, capacity profiles and channels. Records are matched by name, so their IDs may differ between environments. Every dependency is checked before anything runs; then dry run, apply with a check afterwards that the target matches the source, and rollback from a snapshot.</description>
     <summary>Move Dynamics 365 Contact Center configuration between environments, with dependency checks, dry run, verification and rollback.</summary>
     <releaseNotes>$releaseNotes$</releaseNotes>
     <copyright>Copyright (c) 2026 Peter Ruiter</copyright>

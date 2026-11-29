@@ -44,7 +44,7 @@ namespace CcAlm.Core.Tests
             return d;
         }
 
-        public Scenario(bool provisionRoutingContract = false, bool recordRouting = false, bool solutionCopies = false)
+        public Scenario(bool provisionRoutingContract = false, bool recordRouting = false, bool solutionCopies = false, bool profiles = false)
         {
             Dev = new FakeDataverse("Dev", "https://contoso-dev.crm4.dynamics.com", Schema);
             Test = new FakeDataverse("Test", "https://contoso-test.crm4.dynamics.com", Schema) { ProvisionRoutingContract = provisionRoutingContract };
@@ -107,6 +107,21 @@ namespace CcAlm.Core.Tests
 
             TestIds["oldTag"] = Test.Add("msdyn_octag", V("msdyn_name", "Old tag"));
 
+            if (profiles)
+            {
+                // An outbound profile: a voice workstream with direction Outbound, whose voice channel
+                // setting holds one of Dev's phone numbers. And an inbound voice workstream with its own
+                // number, which moves as before: its number is assigned in the target afterwards.
+                Dictionary<string, object> Voice(string name, long direction) => V("msdyn_name", name, "msdyn_mode", 192350000L, "msdyn_streamsource", 192440000L,
+                    "msdyn_workdistributionmode", 192350000L, "msdyn_capacityrequired", 1L, "msdyn_direction", direction);
+                d["outboundProfile"] = Dev.Add("msdyn_liveworkstream", Voice("Outbound profile", 1L));
+                d["outboundVoice"] = Dev.Add("msdyn_ocvoicechannelsetting", V("msdyn_name", "Outbound voice"), L("msdyn_liveworkstreamid", d["outboundProfile"]));
+                Dev.Find("msdyn_ocvoicechannelsetting", d["outboundVoice"]).Values["msdyn_phonenumberid"] = new Model.LookupValue("msdyn_ocphonenumber", Guid.NewGuid());
+                d["inboundVoiceWs"] = Dev.Add("msdyn_liveworkstream", Voice("Inbound voice", 0L));
+                d["inboundVoice"] = Dev.Add("msdyn_ocvoicechannelsetting", V("msdyn_name", "Inbound voice line"), L("msdyn_liveworkstreamid", d["inboundVoiceWs"]));
+                Dev.Find("msdyn_ocvoicechannelsetting", d["inboundVoice"]).Values["msdyn_phonenumberid"] = new Model.LookupValue("msdyn_ocphonenumber", Guid.NewGuid());
+            }
+
             if (solutionCopies)
             {
                 // What a solution import leaves behind: Test has Dev's assignment method and its step as
@@ -118,6 +133,8 @@ namespace CcAlm.Core.Tests
                 e["billingMethod"] = Test.Add("msdyn_assignmentconfiguration", V("msdyn_name", "Inbound only", "msdyn_uniquename", "msdyn_uniquename_billing"), managed: true);
                 e["billingMethodStep"] = Test.Add("msdyn_assignmentconfigurationstep", V("msdyn_name", "Inbound only", "msdyn_uniquename", "msdyn_uniquename_billing_step"), L("msdyn_assignmentconfigurationid", e["billingMethod"]), managed: true);
                 e["otherMethod"] = Test.Add("msdyn_assignmentconfiguration", V("msdyn_name", "Inbound only", "msdyn_uniquename", "msdyn_uniquename_other"), managed: true);
+                // Test was copied from Dev before Mortgage queue got its name: the same queue, the same id.
+                e["mortgageQueue"] = Test.Add("queue", V("name", "Mortgage", "msdyn_queuetype", 192350000L, "msdyn_isomnichannelqueue", true, "msdyn_priority", 2L), L("msdyn_operatinghourid", e["hours"]), id: d["mortgageQueue"]);
             }
 
             if (recordRouting)

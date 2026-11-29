@@ -92,27 +92,35 @@ function Set-CcKeys {
             $base[$env.Side] = $m
         }
 
-        # A unique name is Dataverse's own key: the same one in the target is the same record, whatever
-        # else differs. A solution import brings assignment methods over with their unique names but
-        # without their queues, so the name and queue do not pair them, and creating one is refused
-        # because its unique name is taken. The target's record takes the source's key, so it compares
-        # as changed and its children pair under it. A target record already holding that key stays
-        # paired by the key: the source record then updates it, and no create can clash.
-        if ($t.matchKeys -notcontains 'msdyn_uniquename' -and $plan.DataColumns -contains 'msdyn_uniquename') {
-            $held = @{}; foreach ($k in $base['target'].Values) { $held[$k] = $true }
-            $byUnique = @{}
+        # A record the target has under the source record's own id, or under its unique name, is the
+        # same record, whatever else differs. An environment copied from another keeps the ids, so a
+        # queue renamed in the source since then is still that queue; a solution import brings
+        # assignment methods over with their unique names but without their queues. Paired by name
+        # alone they look new, and moving them would create a second queue next to the first, or be
+        # refused because the unique name is taken. The target's record takes the source's key, so it
+        # compares as changed (renamed) and its children pair under it. A target record already
+        # holding that key stays paired by the key: the source record then updates it instead.
+        $held = @{}; foreach ($k in $base['target'].Values) { $held[$k] = $true }
+        $byUnique = @{}
+        $useUnique = $t.matchKeys -notcontains 'msdyn_uniquename' -and $plan.DataColumns -contains 'msdyn_uniquename'
+        if ($useUnique) {
             foreach ($id in $Target.ById[$t.logicalName].Keys) {
                 $u = ([string]$Target.ById[$t.logicalName][$id].msdyn_uniquename).Trim().ToLowerInvariant()
                 if ($u) { $byUnique[$u] = $id }
             }
-            foreach ($id in @($Source.ById[$t.logicalName].Keys | Sort-Object)) {
+        }
+        foreach ($id in @($Source.ById[$t.logicalName].Keys | Sort-Object)) {
+            $want = $base['source'][$id]
+            if ($held.ContainsKey($want)) { continue }
+            $tid = $null
+            if ($Target.ById[$t.logicalName].ContainsKey($id)) { $tid = $id }
+            elseif ($useUnique) {
                 $u = ([string]$Source.ById[$t.logicalName][$id].msdyn_uniquename).Trim().ToLowerInvariant()
-                if (-not $u -or -not $byUnique.ContainsKey($u)) { continue }
-                $want = $base['source'][$id]
-                if ($held.ContainsKey($want)) { continue }
-                $base['target'][$byUnique[$u]] = $want
-                $held[$want] = $true
+                if ($u -and $byUnique.ContainsKey($u)) { $tid = $byUnique[$u] }
             }
+            if (-not $tid) { continue }
+            $base['target'][$tid] = $want
+            $held[$want] = $true
         }
 
         # Base keys that collide in either environment get the tie-breaker on both sides.

@@ -53,7 +53,7 @@ function New-CcIntakeRuleXml {
 }
 
 function New-CcSyntheticScenario {
-    param([switch] $ProvisionRoutingConfiguration, [switch] $RecordRouting, [switch] $SolutionCopies)
+    param([switch] $ProvisionRoutingConfiguration, [switch] $RecordRouting, [switch] $SolutionCopies, [switch] $Profiles)
     $schema = Get-CcSchemaFixture
     $dev = New-CcFakeOrg -Url 'https://contoso-dev.crm4.dynamics.com' -Metadata $schema
     $test = New-CcFakeOrg -Url 'https://contoso-test.crm4.dynamics.com' -Metadata $schema -ProvisionRoutingConfiguration:$ProvisionRoutingConfiguration
@@ -129,6 +129,17 @@ function New-CcSyntheticScenario {
     # Only in Test.
     $ids.test.oldTag = Add-CcFakeRecord $test msdyn_octag @{ msdyn_name = 'Old tag' }
 
+    if ($Profiles) {
+        # An outbound profile: a voice workstream with direction Outbound, whose voice channel setting
+        # holds one of Dev's phone numbers. And an inbound voice workstream with its own number, which
+        # moves as before: its number is assigned in the target afterwards.
+        $voice = @{ msdyn_mode = 192350000; msdyn_streamsource = 192440000; msdyn_workdistributionmode = 192350000; msdyn_capacityrequired = 1 }
+        $d.outboundProfile = Add-CcFakeRecord $dev msdyn_liveworkstream ($voice + @{ msdyn_name = 'Outbound profile'; msdyn_direction = 1 })
+        $d.outboundVoice = Add-CcFakeRecord $dev msdyn_ocvoicechannelsetting @{ msdyn_name = 'Outbound voice' } @{ msdyn_liveworkstreamid = $d.outboundProfile; msdyn_phonenumberid = [guid]::NewGuid().ToString() }
+        $d.inboundVoiceWs = Add-CcFakeRecord $dev msdyn_liveworkstream ($voice + @{ msdyn_name = 'Inbound voice'; msdyn_direction = 0 })
+        $d.inboundVoice = Add-CcFakeRecord $dev msdyn_ocvoicechannelsetting @{ msdyn_name = 'Inbound voice line' } @{ msdyn_liveworkstreamid = $d.inboundVoiceWs; msdyn_phonenumberid = [guid]::NewGuid().ToString() }
+    }
+
     if ($SolutionCopies) {
         # What a solution import leaves behind: Test has Dev's assignment method and its step as managed
         # copies with the same unique names, but no queue and an older name. A second managed method
@@ -139,6 +150,8 @@ function New-CcSyntheticScenario {
         $e.billingMethod = Add-CcFakeRecord $test msdyn_assignmentconfiguration @{ msdyn_name = 'Inbound only'; msdyn_uniquename = 'msdyn_uniquename_billing' } -Managed $true
         $e.billingMethodStep = Add-CcFakeRecord $test msdyn_assignmentconfigurationstep @{ msdyn_name = 'Inbound only'; msdyn_uniquename = 'msdyn_uniquename_billing_step' } @{ msdyn_assignmentconfigurationid = $e.billingMethod } -Managed $true
         $e.otherMethod = Add-CcFakeRecord $test msdyn_assignmentconfiguration @{ msdyn_name = 'Inbound only'; msdyn_uniquename = 'msdyn_uniquename_other' } -Managed $true
+        # Test was copied from Dev before Mortgage queue got its name: the same queue, the same id.
+        $e.mortgageQueue = Add-CcFakeRecord $test queue @{ name = 'Mortgage'; msdyn_queuetype = 192350000; msdyn_isomnichannelqueue = $true; msdyn_priority = 2 } @{ msdyn_operatinghourid = $e.hours } -Id $d.mortgageQueue
     }
 
     if ($RecordRouting) {

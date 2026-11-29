@@ -1,3 +1,28 @@
+# Outbound and inbound profiles are voice workstreams whose direction is not plain Inbound, with a
+# voice channel setting that holds the profile's phone number. Phone numbers belong to the
+# environment, so the number cannot come along, and the admin center cannot open a profile without
+# one ("Something went wrong"). Such a profile is created in the target by hand, with one of its own
+# numbers; after that its other settings move as an update, which leaves the number alone.
+$script:CcProfileNumberMessage = 'An outbound, inbound or proactive outbound workstream needs a phone number from the target environment, and phone numbers belong to the environment, so this tool cannot set one. Create it in the target''s Copilot Service admin center with one of the target''s own numbers (profiles are under Productivity > Outbound and inbound profiles), then compare again: its other settings then move as an update.'
+
+function Test-CcNumberedProfile {
+    # True for a source profile workstream with a numbered voice channel setting, or for that setting.
+    param([pscustomobject] $Context, [string] $Table, [string] $Key)
+    $src = Get-CcRecordByKey -Env $Context.Source -Table $Table -Key $Key
+    if (-not $src) { return $false }
+    $settings = $Context.Source.ById['msdyn_ocvoicechannelsetting']
+    $workstreams = $Context.Source.ById['msdyn_liveworkstream']
+    if (-not $settings -or -not $workstreams) { return $false }
+    if ($Table -eq 'msdyn_ocvoicechannelsetting') {
+        if (-not $src._msdyn_phonenumberid_value) { return $false }
+        $ws = $workstreams[([string]$src._msdyn_liveworkstreamid_value).ToLowerInvariant()]
+        return [bool]($ws -and [int]$ws.msdyn_direction -ne 0)
+    }
+    if ([int]$src.msdyn_direction -eq 0) { return $false }
+    $id = ([string]$src.msdyn_liveworkstreamid).ToLowerInvariant()
+    return @($settings.Values | Where-Object { ([string]$_._msdyn_liveworkstreamid_value).ToLowerInvariant() -eq $id -and $_._msdyn_phonenumberid_value }).Count -gt 0
+}
+
 function New-CcPlan {
     <#
     .SYNOPSIS
@@ -134,6 +159,9 @@ function New-CcPlan {
             if ($tgtSet -and -not $tgtSet.RulesetId) {
                 $o.blockers.Add([pscustomobject]@{ code = 'noIntakeRuleset'; message = "The target's $($o.context) has no intake rules yet. Add one intake rule there in the admin center, then compare again."; fix = $null }) | Out-Null
             }
+        }
+        if ($o.op -eq 'create' -and $o.table -in 'msdyn_liveworkstream', 'msdyn_ocvoicechannelsetting' -and (Test-CcNumberedProfile -Context $ctx -Table $o.table -Key $o.matchKey)) {
+            $o.blockers.Add([pscustomobject]@{ code = 'profileNumber'; message = $script:CcProfileNumberMessage; fix = $null }) | Out-Null
         }
         if ($o.op -eq 'create' -and $tplan.Table.move -eq 'update-only') {
             $o.blockers.Add([pscustomobject]@{ code = 'updateOnly'; message = "$($o.tableLabel) exist once per environment and are never created by this tool. Create it in the target first, then compare again."; fix = $null }) | Out-Null

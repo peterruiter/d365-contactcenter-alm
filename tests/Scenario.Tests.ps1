@@ -282,6 +282,29 @@ Describe 'Copies that differ only in spaces around a text' {
     }
 }
 
+Describe 'Outbound and inbound profiles' {
+    BeforeAll {
+        $s = New-CcSyntheticScenario -Profiles
+        Mount-CcFakeDataverse -Orgs $s.Dev, $s.Test | Out-Null
+        $diff = Compare-CcConfig -Environments $s.Envs -SourceId dev -TargetId test 6>$null
+        $sel = @(foreach ($n in 'Outbound profile', 'Inbound voice') { @{ table = 'msdyn_liveworkstream'; matchKey = (Get-CcDiffRow $diff msdyn_liveworkstream $n).matchKey } }) +
+               @(foreach ($n in 'Outbound voice', 'Inbound voice line') { @{ table = 'msdyn_ocvoicechannelsetting'; matchKey = (Get-CcDiffRow $diff msdyn_ocvoicechannelsetting $n).matchKey } })
+        $plan = New-CcPlan -Diff $diff -Selection $sel 6>$null
+        $op = { param($name) $plan.operations | Where-Object displayName -eq $name }
+    }
+
+    It 'blocks creating a profile, whose phone number cannot come along, and its voice setting' {
+        (& $op 'Outbound profile').blockers.code | Should -Be @('profileNumber')
+        (& $op 'Outbound profile').blockers[0].message | Should -Match 'Outbound and inbound profiles'
+        (& $op 'Outbound voice').blockers.code | Should -Contain 'profileNumber'
+    }
+
+    It 'still moves an inbound voice workstream, whose number is assigned in the target afterwards' {
+        (& $op 'Inbound voice').status | Should -Be 'ready'
+        (& $op 'Inbound voice line').status | Should -Be 'ready'
+    }
+}
+
 Describe 'Records a solution import already brought to the target' {
     BeforeAll {
         $s = New-CcSyntheticScenario -SolutionCopies
@@ -303,6 +326,13 @@ Describe 'Records a solution import already brought to the target' {
 
     It 'pairs what sits under them too' {
         (Get-CcDiffRow $diff msdyn_assignmentconfigurationstep 'Inbound only').status | Should -Be 'Equal'
+    }
+
+    It 'pairs a record the target has under the same id, renamed since, instead of creating a second one' {
+        $q = Get-CcDiffRow $diff queue 'Mortgage queue'
+        $q.status | Should -Be 'Changed'
+        @($q.fields.name) | Should -Be @('name')
+        @(Get-CcDiffRow $diff queue 'Mortgage').Count | Should -Be 0
     }
 
     It 'leaves another record with the same old name alone' {
