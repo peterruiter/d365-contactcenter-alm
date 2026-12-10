@@ -4,6 +4,14 @@ All notable changes to this project are recorded here. Format follows [Keep a Ch
 
 ## [Unreleased]
 
+### Timeout rules
+- **Timeout rules move** (Copilot Service admin center > Productivity > Timeout rules): what happens when a customer has not responded for a number of minutes, such as sending a reminder or closing the conversation. The rule (`msdyn_ocautomatedactionrule`) is matched by name, and its link to a workstream (`msdyn_ocautomatedactionrulesmapping`) by workstream and rule. The link sits under its workstream, so ticking a workstream brings its timeout rules; a rule's target queue is remapped like any other lookup. Conditions on a context variable (`msdyn_ocautoactionrulecontextvar`) move under their rule.
+- The reminder text is not part of a rule: it is the channel's automated message, which is set per environment.
+- Checked against two real environments, read-only: six rules and their six workstream links show as new, four rules made by hand in the target under other names show as only in the target, and a dry run of all twelve records has no blocks or failures.
+
+### Dropped connections
+- **A read that gets no answer at all is asked again**, up to six times with a growing pause. A connection dropped on the way (no HTTP response) used to end a compare at once, with an error that did not say which request it was. A write is not repeated, because it may have arrived; the error now names the request.
+
 ### Outbound and inbound profiles
 - **Profiles are no longer created without their phone number.** An outbound, inbound or proactive outbound profile is a voice workstream whose voice channel setting holds a phone number, and phone numbers belong to the environment, so the number could not come along: the profile arrived without one, and the admin center showed "Something went wrong" when opening it. Creating such a profile, or its numbered voice channel setting, is now blocked with what to do instead: create the profile in the target's admin center with one of its own numbers, then compare again, and its other settings move as an update that leaves the number alone. Inbound voice workstreams still move as before; their number is assigned in the target afterwards. Found on CAT: "CAT Default Outbound Voice Profile" reached QA without a number.
 

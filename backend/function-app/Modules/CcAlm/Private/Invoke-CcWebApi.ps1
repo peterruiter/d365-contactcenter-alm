@@ -54,9 +54,17 @@ function Invoke-CcWebApi {
             if ($resp) { $status = [int]$resp.StatusCode }
 
             # 204 No Content and successful upserts land here with no body in some hosts.
-            if ($status -eq 204 -or $null -eq $status) {
-                if ($null -eq $status) { throw }
-                return $null
+            if ($status -eq 204) { return $null }
+            if ($null -eq $status) {
+                # No answer at all: the connection was dropped or reset on the way. A read can simply be
+                # asked again; a write is not, because it may have arrived.
+                if ($Method -eq 'Get' -and $attempt -le $MaxRetries) {
+                    $wait = [math]::Min(30, [math]::Pow(2, $attempt))
+                    Write-Verbose "No response from $uri ($($_.Exception.Message)). Retrying in $wait s (attempt $attempt/$MaxRetries)."
+                    Start-Sleep -Seconds $wait
+                    continue
+                }
+                throw "Web API $Method $uri got no response: $($_.Exception.Message)"
             }
 
             if ($status -eq 429 -and $attempt -le $MaxRetries) {

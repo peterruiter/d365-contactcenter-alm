@@ -44,7 +44,7 @@ namespace CcAlm.Core.Tests
             return d;
         }
 
-        public Scenario(bool provisionRoutingContract = false, bool recordRouting = false, bool solutionCopies = false, bool profiles = false)
+        public Scenario(bool provisionRoutingContract = false, bool recordRouting = false, bool solutionCopies = false, bool profiles = false, bool timeoutRules = false)
         {
             Dev = new FakeDataverse("Dev", "https://contoso-dev.crm4.dynamics.com", Schema);
             Test = new FakeDataverse("Test", "https://contoso-test.crm4.dynamics.com", Schema) { ProvisionRoutingContract = provisionRoutingContract };
@@ -106,6 +106,24 @@ namespace CcAlm.Core.Tests
             Dev.Link("msdyn_msdyn_cannedmessage_msdyn_octag", d["greeting"], d["escalated"]);
 
             TestIds["oldTag"] = Test.Add("msdyn_octag", V("msdyn_name", "Old tag"));
+
+            if (timeoutRules)
+            {
+                // What happens when a customer stops responding. Billing chat has its reminder in both;
+                // Mortgage chat (new) has a reminder and a closing rule only in Dev. A rule is linked to
+                // its workstream by a record of its own.
+                foreach (var isDev in new[] { true, false })
+                {
+                    var o = isDev ? Dev : Test;
+                    var i = isDev ? DevIds : TestIds;
+                    i["billingReminder"] = o.Add("msdyn_ocautomatedactionrule", V("msdyn_name", "Billing reminder", "msdyn_eventinterval", 5L, "msdyn_order", 1L));
+                    i["billingReminderLink"] = o.Add("msdyn_ocautomatedactionrulesmapping", V(), L("msdyn_automatedactionruleid", i["billingReminder"], "msdyn_liveworkstreamid", i["billingChat"]));
+                }
+                d["mortgageReminder"] = Dev.Add("msdyn_ocautomatedactionrule", V("msdyn_name", "Mortgage reminder", "msdyn_eventinterval", 5L, "msdyn_order", 2L));
+                d["mortgageClose"] = Dev.Add("msdyn_ocautomatedactionrule", V("msdyn_name", "Mortgage close", "msdyn_eventinterval", 10L, "msdyn_order", 3L), L("msdyn_targetqueue", d["mortgageQueue"]));
+                d["mortgageReminderLink"] = Dev.Add("msdyn_ocautomatedactionrulesmapping", V(), L("msdyn_automatedactionruleid", d["mortgageReminder"], "msdyn_liveworkstreamid", d["mortgageChat"]));
+                d["mortgageCloseLink"] = Dev.Add("msdyn_ocautomatedactionrulesmapping", V(), L("msdyn_automatedactionruleid", d["mortgageClose"], "msdyn_liveworkstreamid", d["mortgageChat"]));
+            }
 
             if (profiles)
             {

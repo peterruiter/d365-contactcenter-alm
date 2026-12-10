@@ -22,7 +22,8 @@
     { "stage": 9, "label": "Agent content", "description": "Quick replies and tags" },
     { "stage": 10, "label": "Contact center settings", "description": "The environment-wide Omnichannel configuration" },
     { "stage": 11, "label": "Conversation orchestration", "description": "Playbooks and the prompts that drive them" },
-    { "stage": 12, "label": "Agent scripts", "description": "The scripts agents follow during a conversation, and their steps" }
+    { "stage": 12, "label": "Agent scripts", "description": "The scripts agents follow during a conversation, and their steps" },
+    { "stage": 13, "label": "Timeout rules", "description": "What happens when a customer stops responding: reminders and closing the conversation" }
   ],
   "tables": [
     {
@@ -226,6 +227,23 @@
       "matchKeys": ["_msdyn_agentscriptid_value", "msdyn_uniquename"],
       "tieBreaker": "msdyn_order",
       "notes": "The steps under a script, in order. A step that routes to another script has that script remapped like any other lookup. A step that runs a macro is reported instead: see detectOnly."
+    },
+    {
+      "order": 30, "stage": 13, "logicalName": "msdyn_ocautomatedactionrule", "item": "timeout rule", "move": "upsert",
+      "label": "Timeout rules", "group": "Workstreams", "matchKeys": ["msdyn_name"],
+      "notes": "What to do when a customer has not responded for a number of minutes: send an automated message or close the conversation. The message text is not part of the rule; it is the channel's automated message, set per environment."
+    },
+    {
+      "order": 31, "stage": 13, "logicalName": "msdyn_ocautomatedactionrulesmapping", "item": "timeout rule link", "move": "upsert",
+      "label": "Timeout rules on workstreams", "group": "Workstreams", "matchKeys": ["_msdyn_liveworkstreamid_value", "_msdyn_automatedactionruleid_value"],
+      "displayTemplate": "{_msdyn_automatedactionruleid_value}",
+      "notes": "Which workstream a timeout rule applies to. It sits under its workstream, so ticking the workstream brings its timeout rules."
+    },
+    {
+      "order": 32, "stage": 13, "logicalName": "msdyn_ocautoactionrulecontextvar", "item": "timeout rule condition", "move": "upsert",
+      "label": "Timeout rule conditions", "group": "Workstreams", "matchKeys": ["_msdyn_automatedactionruleid_value", "_msdyn_contextvariableid_value"],
+      "displayTemplate": "{_msdyn_contextvariableid_value}",
+      "notes": "A context variable a timeout rule looks at, under its rule."
     }
   ],
   "detectOnly": [

@@ -282,6 +282,53 @@ Describe 'Copies that differ only in spaces around a text' {
     }
 }
 
+Describe 'Timeout rules' {
+    BeforeAll {
+        $s = New-CcSyntheticScenario -TimeoutRules
+        Mount-CcFakeDataverse -Orgs $s.Dev, $s.Test | Out-Null
+        $diff = Compare-CcConfig -Environments $s.Envs -SourceId dev -TargetId test 6>$null
+        $links = @($diff.tables | Where-Object table -eq 'msdyn_ocautomatedactionrulesmapping' | ForEach-Object records)
+        $mine = @($links | Where-Object context -eq 'Mortgage chat')
+        $plan = New-CcPlan -Diff $diff -Selection @($mine | ForEach-Object { @{ table = 'msdyn_ocautomatedactionrulesmapping'; matchKey = $_.matchKey } }) 6>$null
+        $run = (Invoke-CcTestRun -Environments $s.Envs -SourceId dev -TargetId test -Mode apply -Selection (Get-CcSelection $plan)).Run
+    }
+
+    It 'compares the rules by name and their links by workstream and rule' {
+        (Get-CcDiffRow $diff msdyn_ocautomatedactionrule 'Billing reminder').status | Should -Be 'Equal'
+        (Get-CcDiffRow $diff msdyn_ocautomatedactionrule 'Mortgage reminder').status | Should -Be 'MissingInTarget'
+        ($links | Where-Object context -eq 'Billing chat').status | Should -Be 'Equal'
+        @($mine.displayName | Sort-Object) | Should -Be @('Mortgage close', 'Mortgage reminder')
+        @($mine.status | Select-Object -Unique) | Should -Be @('MissingInTarget')
+    }
+
+    It 'puts a link under its workstream, so ticking the workstream brings its timeout rules' {
+        foreach ($l in $mine) {
+            $ws = $l.dependsOn | Where-Object table -eq 'msdyn_liveworkstream'
+            $ws.deferred | Should -BeFalse
+            ($l.dependsOn | Where-Object table -eq 'msdyn_ocautomatedactionrule').deferred | Should -BeFalse
+        }
+    }
+
+    It 'plans the links with the rules and the workstream they need' {
+        @($plan.operations | Where-Object status -eq 'blocked').Count | Should -Be 0
+        $plan.operations.displayName | Should -Contain 'Mortgage chat'
+        @($plan.operations | Where-Object table -eq 'msdyn_ocautomatedactionrule' | ForEach-Object displayName | Sort-Object) | Should -Be @('Mortgage close', 'Mortgage reminder')
+    }
+
+    It "writes the rules and links them to the target's own workstream and queue" {
+        $run.summary.failed | Should -Be 0
+        $ws = $s.Test.Tables['msdyn_liveworkstream'].Rows | Where-Object msdyn_name -eq 'Mortgage chat'
+        $close = $s.Test.Tables['msdyn_ocautomatedactionrule'].Rows | Where-Object msdyn_name -eq 'Mortgage close'
+        $queue = $s.Test.Tables['queue'].Rows | Where-Object name -eq 'Mortgage queue'
+        $close.msdyn_eventinterval | Should -Be 10
+        $close._msdyn_targetqueue_value | Should -Be $queue.queueid
+        $rows = @($s.Test.Tables['msdyn_ocautomatedactionrulesmapping'].Rows | Where-Object _msdyn_liveworkstreamid_value -eq $ws.msdyn_liveworkstreamid)
+        $rows.Count | Should -Be 2
+        $rows._msdyn_automatedactionruleid_value | Should -Contain $close.msdyn_ocautomatedactionruleid
+        $run.verification.state | Should -Be 'Verified'
+    }
+}
+
 Describe 'Outbound and inbound profiles' {
     BeforeAll {
         $s = New-CcSyntheticScenario -Profiles

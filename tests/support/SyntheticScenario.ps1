@@ -53,7 +53,7 @@ function New-CcIntakeRuleXml {
 }
 
 function New-CcSyntheticScenario {
-    param([switch] $ProvisionRoutingConfiguration, [switch] $RecordRouting, [switch] $SolutionCopies, [switch] $Profiles)
+    param([switch] $ProvisionRoutingConfiguration, [switch] $RecordRouting, [switch] $SolutionCopies, [switch] $Profiles, [switch] $TimeoutRules)
     $schema = Get-CcSchemaFixture
     $dev = New-CcFakeOrg -Url 'https://contoso-dev.crm4.dynamics.com' -Metadata $schema
     $test = New-CcFakeOrg -Url 'https://contoso-test.crm4.dynamics.com' -Metadata $schema -ProvisionRoutingConfiguration:$ProvisionRoutingConfiguration
@@ -128,6 +128,22 @@ function New-CcSyntheticScenario {
 
     # Only in Test.
     $ids.test.oldTag = Add-CcFakeRecord $test msdyn_octag @{ msdyn_name = 'Old tag' }
+
+    if ($TimeoutRules) {
+        # What happens when a customer stops responding. Billing chat has its reminder in both; Mortgage
+        # chat (new) has a reminder and a closing rule only in Dev. A rule is linked to its workstream
+        # by a record of its own.
+        foreach ($side in 'dev', 'test') {
+            $o = if ($side -eq 'dev') { $dev } else { $test }
+            $i = $ids[$side]
+            $i.billingReminder = Add-CcFakeRecord $o msdyn_ocautomatedactionrule @{ msdyn_name = 'Billing reminder'; msdyn_eventinterval = 5; msdyn_order = 1 }
+            $i.billingReminderLink = Add-CcFakeRecord $o msdyn_ocautomatedactionrulesmapping @{} @{ msdyn_automatedactionruleid = $i.billingReminder; msdyn_liveworkstreamid = $i.billingChat }
+        }
+        $d.mortgageReminder = Add-CcFakeRecord $dev msdyn_ocautomatedactionrule @{ msdyn_name = 'Mortgage reminder'; msdyn_eventinterval = 5; msdyn_order = 2 }
+        $d.mortgageClose = Add-CcFakeRecord $dev msdyn_ocautomatedactionrule @{ msdyn_name = 'Mortgage close'; msdyn_eventinterval = 10; msdyn_order = 3 } @{ msdyn_targetqueue = $d.mortgageQueue }
+        $d.mortgageReminderLink = Add-CcFakeRecord $dev msdyn_ocautomatedactionrulesmapping @{} @{ msdyn_automatedactionruleid = $d.mortgageReminder; msdyn_liveworkstreamid = $d.mortgageChat }
+        $d.mortgageCloseLink = Add-CcFakeRecord $dev msdyn_ocautomatedactionrulesmapping @{} @{ msdyn_automatedactionruleid = $d.mortgageClose; msdyn_liveworkstreamid = $d.mortgageChat }
+    }
 
     if ($Profiles) {
         # An outbound profile: a voice workstream with direction Outbound, whose voice channel setting

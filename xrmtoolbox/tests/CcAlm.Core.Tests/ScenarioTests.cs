@@ -251,6 +251,44 @@ namespace CcAlm.Core.Tests
         }
     }
 
+    public class TimeoutRuleTests
+    {
+        [Fact]
+        public void Timeout_rules_sit_under_their_workstream_move_with_it_and_point_at_the_targets_own_records()
+        {
+            var s = new Scenario(timeoutRules: true);
+            var session = new MigrationSession(s.Dev, s.Test);
+            var diff = session.Compare();
+            const string rules = "msdyn_ocautomatedactionrule", links = "msdyn_ocautomatedactionrulesmapping";
+
+            Assert.Equal(RecordStatus.Equal, T.Row(diff, rules, "Billing reminder").Status);
+            Assert.Equal(RecordStatus.MissingInTarget, T.Row(diff, rules, "Mortgage reminder").Status);
+            Assert.Equal(RecordStatus.Equal, T.Row(diff, links, "Billing reminder", "Billing chat").Status);
+            var mine = diff.AllRecords.Where(r => r.Table == links && r.Context == "Mortgage chat").ToList();
+            Assert.Equal(new[] { "Mortgage close", "Mortgage reminder" }, mine.Select(r => r.DisplayName).OrderBy(x => x));
+            Assert.All(mine, l => Assert.Equal("msdyn_liveworkstream", l.DependsOn.Single(d => d.Owner).Table));
+
+            // Ticking the workstream brings its timeout rule links and, through them, the rules.
+            var sel = new Selection(diff);
+            sel.Toggle(T.Row(diff, "msdyn_liveworkstream", "Mortgage chat").Ref);
+            Assert.All(mine, l => Assert.Contains(l.Ref, sel.Selected));
+            Assert.Contains(T.Row(diff, rules, "Mortgage close").Ref, sel.Selected);
+            Assert.DoesNotContain(T.Row(diff, rules, "Billing reminder").Ref, sel.Selected);
+
+            var plan = session.BuildPlan(mine.Select(l => l.Ref));
+            Assert.DoesNotContain(plan.Operations, o => o.Status == "blocked");
+            var run = T.Run(session, plan, dry: false);
+            Assert.Equal(0, run.Summary.Failed);
+            var ws = s.Test.Where("msdyn_liveworkstream", "msdyn_name", "Mortgage chat").Single();
+            var close = s.Test.Where(rules, "msdyn_name", "Mortgage close").Single();
+            Assert.Equal(s.Test.Where("queue", "name", "Mortgage queue").Single().Id, close.GetLookup("msdyn_targetqueue").Id);
+            var written = s.Test.Rows[links].Where(r => r.GetLookup("msdyn_liveworkstreamid")?.Id == ws.Id).ToList();
+            Assert.Equal(2, written.Count);
+            Assert.Contains(written, r => r.GetLookup("msdyn_automatedactionruleid").Id == close.Id);
+            Assert.Equal("Verified", run.Verification.State);
+        }
+    }
+
     public class ProfileTests
     {
         [Fact]
