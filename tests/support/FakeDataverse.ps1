@@ -284,8 +284,9 @@ function Invoke-CcFakeRequest {
             $rows = @($t.Rows)
             if ($id) { $rows = @(Get-CcFakeRow $t $id | Where-Object { $_ }) }
             if ($q.filter) {
-                if ($q.filter -notmatch '^(\w+) eq ([0-9a-fA-F-]{36})$') { throw (Get-CcFakeError $Method $p 400 "The fake only filters on '<column> eq <guid>'.") }
-                $col, $val = $Matches[1], $Matches[2].ToLowerInvariant()
+                if ($q.filter -notmatch "^(\w+) eq (?:([0-9a-fA-F-]{36})|'((?:[^']|'')*)')$") { throw (Get-CcFakeError $Method $p 400 "The fake only filters on '<column> eq <guid>' or '<column> eq '<text>''.") }
+                $col = $Matches[1]
+                $val = if ($Matches[2]) { $Matches[2].ToLowerInvariant() } else { $Matches[3].Replace("''", "'").ToLowerInvariant() }
                 $rows = @($rows | Where-Object { ([string]$_.$col).ToLowerInvariant() -eq $val })
             }
             $select = if ($q.select) { @($q.select -split ',') } else { @($t.Attributes.Keys) }

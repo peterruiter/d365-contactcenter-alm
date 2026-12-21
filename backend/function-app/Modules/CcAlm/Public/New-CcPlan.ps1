@@ -101,6 +101,23 @@ function New-CcPlan {
         }
     }
 
+    # Records that are part of another one (a timeout rule's messages, manifest followsParent) come
+    # with it: whenever their parent is planned, so is every one of them that differs. Moving a rule
+    # never leaves its messages behind, however the rule got into the plan.
+    foreach ($t in @($manifest.tables | Where-Object { $_.followsParent })) {
+        foreach ($td in @($Diff.tables | Where-Object table -eq $t.logicalName)) {
+            foreach ($r in $td.records) {
+                $ref = "$($td.table)|$($r.matchKey)"
+                if ($planned.Contains($ref) -or -not (& $movable $ref) -or $r.managed) { continue }
+                $parent = @($r.dependsOn | Where-Object { $_ -and $_.table -eq $t.followsParent }) | Select-Object -First 1
+                if (-not $parent -or -not $planned.Contains("$($parent.table)|$($parent.matchKey)")) { continue }
+                $planned[$ref] = 'dependency'
+                $neededBy[$ref] = [System.Collections.Generic.List[string]]::new()
+                $neededBy[$ref].Add((Get-CcRefLabel $maps $parent.table $parent.matchKey $plans)) | Out-Null
+            }
+        }
+    }
+
     # Operations in write order.
     $ops = [System.Collections.Generic.List[object]]::new()
     $opByRef = @{}

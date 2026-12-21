@@ -315,6 +315,31 @@ Describe 'Timeout rules' {
         @($plan.operations | Where-Object table -eq 'msdyn_ocautomatedactionrule' | ForEach-Object displayName | Sort-Object) | Should -Be @('Mortgage close', 'Mortgage reminder')
     }
 
+    It "compares a rule's messages by rule and language, and leaves out others" {
+        $texts = @($diff.tables | Where-Object table -eq 'msdyn_oclocalizationdata' | ForEach-Object records)
+        $seen = @($texts | ForEach-Object { "$($_.context)|$($_.displayName)|$($_.status)" })
+        $seen.Count | Should -Be 3
+        $seen | Should -Contain 'Billing reminder|Are you still there?|Equal'
+        $seen | Should -Contain 'Mortgage reminder|Are you still there? This chat closes in 5 minutes.|MissingInTarget'
+        $seen | Should -Contain 'Mortgage reminder|¿Sigue ahí? Este chat se cerrará en 5 minutos.|MissingInTarget'
+    }
+
+    It 'brings the messages along with their rule, without them being ticked' {
+        $texts = @($plan.operations | Where-Object table -eq 'msdyn_oclocalizationdata')
+        $texts.Count | Should -Be 2
+        @($texts.status | Select-Object -Unique) | Should -Be @('ready')
+        @($texts.autoIncluded | Select-Object -Unique) | Should -Be @($true)
+    }
+
+    It "writes the messages naming the target's own rule" {
+        $rule = $s.Test.Tables['msdyn_ocautomatedactionrule'].Rows | Where-Object msdyn_name -eq 'Mortgage reminder'
+        $rows = @($s.Test.Tables['msdyn_oclocalizationdata'].Rows | Where-Object { $_.msdyn_entityrecordid -eq $rule.msdyn_ocautomatedactionruleid })
+        @($rows.msdyn_languagecode | Sort-Object) | Should -Be @(1033, 1034)
+        ($rows | Where-Object msdyn_languagecode -eq 1034).msdyn_localizedtext | Should -Be '¿Sigue ahí? Este chat se cerrará en 5 minutos.'
+        @($rows.msdyn_entityname | Select-Object -Unique) | Should -Be @('msdyn_ocautomatedactionrule')
+        @($s.Test.Tables['msdyn_oclocalizationdata'].Rows | Where-Object msdyn_localizedtext -match 'deleted rule|Please wait').Count | Should -Be 0
+    }
+
     It "writes the rules and links them to the target's own workstream and queue" {
         $run.summary.failed | Should -Be 0
         $ws = $s.Test.Tables['msdyn_liveworkstream'].Rows | Where-Object msdyn_name -eq 'Mortgage chat'

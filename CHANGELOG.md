@@ -4,9 +4,13 @@ All notable changes to this project are recorded here. Format follows [Keep a Ch
 
 ## [Unreleased]
 
+### Timeout rule messages
+- **Fixed: timeout rules arrived without their messages.** The text a rule sends ("Are you still there?") is part of the rule, one per language, but Dataverse keeps it in its localization table (`msdyn_oclocalizationdata`) and names the rule by its id in a plain text column, not by a lookup. The tool did not read it, so moved rules showed an empty "Custom automated message". The messages are now compared by rule and language, shown under their rule with their text, and written with the target rule's id. They come with their rule: moving a rule always brings its messages, ticked or not. Messages of rules that were deleted since are left out. An earlier note here said the text was the channel's automated message; that was wrong.
+- Engine: a manifest table can now read only some rows (`rowFilter`), treat a text column holding another record's id as a lookup to it (`idReferences`), and come along with its parent record (`followsParent`).
+- Checked on CAT, Sandbox to UAT, read-only: the three Connectivity rules' messages show as new and a dry run creates them under UAT's own rules; the Rental messages are the same in both, and UAT's own Spanish and French versions are left alone.
+
 ### Timeout rules
 - **Timeout rules move** (Copilot Service admin center > Productivity > Timeout rules): what happens when a customer has not responded for a number of minutes, such as sending a reminder or closing the conversation. The rule (`msdyn_ocautomatedactionrule`) is matched by name, and its link to a workstream (`msdyn_ocautomatedactionrulesmapping`) by workstream and rule. The link sits under its workstream, so ticking a workstream brings its timeout rules; a rule's target queue is remapped like any other lookup. Conditions on a context variable (`msdyn_ocautoactionrulecontextvar`) move under their rule.
-- The reminder text is not part of a rule: it is the channel's automated message, which is set per environment.
 - Checked against two real environments, read-only: six rules and their six workstream links show as new, four rules made by hand in the target under other names show as only in the target, and a dry run of all twelve records has no blocks or failures.
 
 ### Dropped connections

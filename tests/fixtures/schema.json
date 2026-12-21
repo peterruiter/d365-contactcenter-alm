@@ -17755,6 +17755,811 @@
     ],
     "ManyToManyRelationships": []
   },
+  "msdyn_oclocalizationdata": {
+    "LogicalName": "msdyn_oclocalizationdata",
+    "EntitySetName": "msdyn_oclocalizationdatas",
+    "PrimaryIdAttribute": "msdyn_oclocalizationdataid",
+    "PrimaryNameAttribute": "msdyn_localizedtext",
+    "DisplayCollectionName": {
+      "UserLocalizedLabel": {
+        "Label": "Localizations"
+      }
+    },
+    "Attributes": [
+      {
+        "LogicalName": "componentidunique",
+        "AttributeType": "Uniqueidentifier",
+        "AttributeOf": null,
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "SystemRequired"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Row id unique"
+          }
+        }
+      },
+      {
+        "LogicalName": "componentstate",
+        "AttributeType": "Picklist",
+        "AttributeOf": null,
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "SystemRequired"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Component State"
+          }
+        }
+      },
+      {
+        "LogicalName": "componentstatename",
+        "AttributeType": "Virtual",
+        "AttributeOf": "componentstate",
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": null
+      },
+      {
+        "LogicalName": "createdby",
+        "AttributeType": "Lookup",
+        "AttributeOf": null,
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Created By"
+          }
+        }
+      },
+      {
+        "LogicalName": "createdbyname",
+        "AttributeType": "String",
+        "AttributeOf": "createdby",
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": null
+      },
+      {
+        "LogicalName": "createdbyyominame",
+        "AttributeType": "String",
+        "AttributeOf": "createdby",
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "SystemRequired"
+        },
+        "DisplayName": null
+      },
+      {
+        "LogicalName": "createdon",
+        "AttributeType": "DateTime",
+        "AttributeOf": null,
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Created On"
+          }
+        }
+      },
+      {
+        "LogicalName": "createdonbehalfby",
+        "AttributeType": "Lookup",
+        "AttributeOf": null,
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Created By (Delegate)"
+          }
+        }
+      },
+      {
+        "LogicalName": "createdonbehalfbyname",
+        "AttributeType": "String",
+        "AttributeOf": "createdonbehalfby",
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": null
+      },
+      {
+        "LogicalName": "createdonbehalfbyyominame",
+        "AttributeType": "String",
+        "AttributeOf": "createdonbehalfby",
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "SystemRequired"
+        },
+        "DisplayName": null
+      },
+      {
+        "LogicalName": "importsequencenumber",
+        "AttributeType": "Integer",
+        "AttributeOf": null,
+        "IsValidForCreate": true,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Import Sequence Number"
+          }
+        }
+      },
+      {
+        "LogicalName": "iscustomizable",
+        "AttributeType": "ManagedProperty",
+        "AttributeOf": null,
+        "IsValidForCreate": true,
+        "IsValidForRead": true,
+        "IsValidForUpdate": true,
+        "RequiredLevel": {
+          "Value": "SystemRequired"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Is Customizable"
+          }
+        }
+      },
+      {
+        "LogicalName": "ismanaged",
+        "AttributeType": "Boolean",
+        "AttributeOf": null,
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "SystemRequired"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Is Managed"
+          }
+        }
+      },
+      {
+        "LogicalName": "ismanagedname",
+        "AttributeType": "Virtual",
+        "AttributeOf": "ismanaged",
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": null
+      },
+      {
+        "LogicalName": "modifiedby",
+        "AttributeType": "Lookup",
+        "AttributeOf": null,
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Modified By"
+          }
+        }
+      },
+      {
+        "LogicalName": "modifiedbyname",
+        "AttributeType": "String",
+        "AttributeOf": "modifiedby",
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": null
+      },
+      {
+        "LogicalName": "modifiedbyyominame",
+        "AttributeType": "String",
+        "AttributeOf": "modifiedby",
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "SystemRequired"
+        },
+        "DisplayName": null
+      },
+      {
+        "LogicalName": "modifiedon",
+        "AttributeType": "DateTime",
+        "AttributeOf": null,
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Modified On"
+          }
+        }
+      },
+      {
+        "LogicalName": "modifiedonbehalfby",
+        "AttributeType": "Lookup",
+        "AttributeOf": null,
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Modified By (Delegate)"
+          }
+        }
+      },
+      {
+        "LogicalName": "modifiedonbehalfbyname",
+        "AttributeType": "String",
+        "AttributeOf": "modifiedonbehalfby",
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": null
+      },
+      {
+        "LogicalName": "modifiedonbehalfbyyominame",
+        "AttributeType": "String",
+        "AttributeOf": "modifiedonbehalfby",
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "SystemRequired"
+        },
+        "DisplayName": null
+      },
+      {
+        "LogicalName": "msdyn_customerlanguageid",
+        "AttributeType": "Lookup",
+        "AttributeOf": null,
+        "IsValidForCreate": true,
+        "IsValidForRead": true,
+        "IsValidForUpdate": true,
+        "RequiredLevel": {
+          "Value": "ApplicationRequired"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Language code"
+          }
+        }
+      },
+      {
+        "LogicalName": "msdyn_customerlanguageidname",
+        "AttributeType": "String",
+        "AttributeOf": "msdyn_customerlanguageid",
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": null
+      },
+      {
+        "LogicalName": "msdyn_defaultlocalizedtext",
+        "AttributeType": "String",
+        "AttributeOf": null,
+        "IsValidForCreate": true,
+        "IsValidForRead": true,
+        "IsValidForUpdate": true,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Default Localized Text"
+          }
+        }
+      },
+      {
+        "LogicalName": "msdyn_entitycolumnname",
+        "AttributeType": "String",
+        "AttributeOf": null,
+        "IsValidForCreate": true,
+        "IsValidForRead": true,
+        "IsValidForUpdate": true,
+        "RequiredLevel": {
+          "Value": "ApplicationRequired"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Entity Column Name"
+          }
+        }
+      },
+      {
+        "LogicalName": "msdyn_entityname",
+        "AttributeType": "String",
+        "AttributeOf": null,
+        "IsValidForCreate": true,
+        "IsValidForRead": true,
+        "IsValidForUpdate": true,
+        "RequiredLevel": {
+          "Value": "ApplicationRequired"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Entity Name"
+          }
+        }
+      },
+      {
+        "LogicalName": "msdyn_entityrecordid",
+        "AttributeType": "String",
+        "AttributeOf": null,
+        "IsValidForCreate": true,
+        "IsValidForRead": true,
+        "IsValidForUpdate": true,
+        "RequiredLevel": {
+          "Value": "ApplicationRequired"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Entity Record Id"
+          }
+        }
+      },
+      {
+        "LogicalName": "msdyn_isdefault",
+        "AttributeType": "Boolean",
+        "AttributeOf": null,
+        "IsValidForCreate": true,
+        "IsValidForRead": true,
+        "IsValidForUpdate": true,
+        "RequiredLevel": {
+          "Value": "ApplicationRequired"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Is default"
+          }
+        }
+      },
+      {
+        "LogicalName": "msdyn_isdefaultname",
+        "AttributeType": "Virtual",
+        "AttributeOf": "msdyn_isdefault",
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": null
+      },
+      {
+        "LogicalName": "msdyn_languagecode",
+        "AttributeType": "Integer",
+        "AttributeOf": null,
+        "IsValidForCreate": true,
+        "IsValidForRead": true,
+        "IsValidForUpdate": true,
+        "RequiredLevel": {
+          "Value": "ApplicationRequired"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Language Code"
+          }
+        }
+      },
+      {
+        "LogicalName": "msdyn_loc_ocautomatedactionruleid",
+        "AttributeType": "Lookup",
+        "AttributeOf": null,
+        "IsValidForCreate": true,
+        "IsValidForRead": true,
+        "IsValidForUpdate": true,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Timeout Rule"
+          }
+        }
+      },
+      {
+        "LogicalName": "msdyn_loc_ocautomatedactionruleidname",
+        "AttributeType": "String",
+        "AttributeOf": "msdyn_loc_ocautomatedactionruleid",
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": null
+      },
+      {
+        "LogicalName": "msdyn_localizedtext",
+        "AttributeType": "String",
+        "AttributeOf": null,
+        "IsValidForCreate": true,
+        "IsValidForRead": true,
+        "IsValidForUpdate": true,
+        "RequiredLevel": {
+          "Value": "ApplicationRequired"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Message text"
+          }
+        }
+      },
+      {
+        "LogicalName": "msdyn_oclocalizationdataid",
+        "AttributeType": "Uniqueidentifier",
+        "AttributeOf": null,
+        "IsValidForCreate": true,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "SystemRequired"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Localization"
+          }
+        }
+      },
+      {
+        "LogicalName": "msdyn_presenceid",
+        "AttributeType": "Lookup",
+        "AttributeOf": null,
+        "IsValidForCreate": true,
+        "IsValidForRead": true,
+        "IsValidForUpdate": true,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Presence"
+          }
+        }
+      },
+      {
+        "LogicalName": "msdyn_presenceidname",
+        "AttributeType": "String",
+        "AttributeOf": "msdyn_presenceid",
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": null
+      },
+      {
+        "LogicalName": "msdyn_systemmessageid",
+        "AttributeType": "Lookup",
+        "AttributeOf": null,
+        "IsValidForCreate": true,
+        "IsValidForRead": true,
+        "IsValidForUpdate": true,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Automated message"
+          }
+        }
+      },
+      {
+        "LogicalName": "msdyn_systemmessageidname",
+        "AttributeType": "String",
+        "AttributeOf": "msdyn_systemmessageid",
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": null
+      },
+      {
+        "LogicalName": "organizationid",
+        "AttributeType": "Lookup",
+        "AttributeOf": null,
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Organization Id"
+          }
+        }
+      },
+      {
+        "LogicalName": "organizationidname",
+        "AttributeType": "String",
+        "AttributeOf": "organizationid",
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "SystemRequired"
+        },
+        "DisplayName": null
+      },
+      {
+        "LogicalName": "overriddencreatedon",
+        "AttributeType": "DateTime",
+        "AttributeOf": null,
+        "IsValidForCreate": true,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Record Created On"
+          }
+        }
+      },
+      {
+        "LogicalName": "overwritetime",
+        "AttributeType": "DateTime",
+        "AttributeOf": null,
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "SystemRequired"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Record Overwrite Time"
+          }
+        }
+      },
+      {
+        "LogicalName": "solutionid",
+        "AttributeType": "Uniqueidentifier",
+        "AttributeOf": null,
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "SystemRequired"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Solution"
+          }
+        }
+      },
+      {
+        "LogicalName": "statecode",
+        "AttributeType": "State",
+        "AttributeOf": null,
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": true,
+        "RequiredLevel": {
+          "Value": "SystemRequired"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Status"
+          }
+        }
+      },
+      {
+        "LogicalName": "statecodename",
+        "AttributeType": "Virtual",
+        "AttributeOf": "statecode",
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": null
+      },
+      {
+        "LogicalName": "statuscode",
+        "AttributeType": "Status",
+        "AttributeOf": null,
+        "IsValidForCreate": true,
+        "IsValidForRead": true,
+        "IsValidForUpdate": true,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Status Reason"
+          }
+        }
+      },
+      {
+        "LogicalName": "statuscodename",
+        "AttributeType": "Virtual",
+        "AttributeOf": "statuscode",
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": null
+      },
+      {
+        "LogicalName": "supportingsolutionid",
+        "AttributeType": "Uniqueidentifier",
+        "AttributeOf": null,
+        "IsValidForCreate": false,
+        "IsValidForRead": false,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Solution"
+          }
+        }
+      },
+      {
+        "LogicalName": "timezoneruleversionnumber",
+        "AttributeType": "Integer",
+        "AttributeOf": null,
+        "IsValidForCreate": true,
+        "IsValidForRead": true,
+        "IsValidForUpdate": true,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Time Zone Rule Version Number"
+          }
+        }
+      },
+      {
+        "LogicalName": "utcconversiontimezonecode",
+        "AttributeType": "Integer",
+        "AttributeOf": null,
+        "IsValidForCreate": true,
+        "IsValidForRead": true,
+        "IsValidForUpdate": true,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "UTC Conversion Time Zone Code"
+          }
+        }
+      },
+      {
+        "LogicalName": "versionnumber",
+        "AttributeType": "BigInt",
+        "AttributeOf": null,
+        "IsValidForCreate": false,
+        "IsValidForRead": true,
+        "IsValidForUpdate": false,
+        "RequiredLevel": {
+          "Value": "None"
+        },
+        "DisplayName": {
+          "UserLocalizedLabel": {
+            "Label": "Version Number"
+          }
+        }
+      }
+    ],
+    "ManyToOneRelationships": [
+      {
+        "ReferencingAttribute": "createdby",
+        "ReferencedEntity": "systemuser",
+        "ReferencingEntityNavigationPropertyName": "createdby"
+      },
+      {
+        "ReferencingAttribute": "createdonbehalfby",
+        "ReferencedEntity": "systemuser",
+        "ReferencingEntityNavigationPropertyName": "createdonbehalfby"
+      },
+      {
+        "ReferencingAttribute": "modifiedby",
+        "ReferencedEntity": "systemuser",
+        "ReferencingEntityNavigationPropertyName": "modifiedby"
+      },
+      {
+        "ReferencingAttribute": "modifiedonbehalfby",
+        "ReferencedEntity": "systemuser",
+        "ReferencingEntityNavigationPropertyName": "modifiedonbehalfby"
+      },
+      {
+        "ReferencingAttribute": "msdyn_customerlanguageid",
+        "ReferencedEntity": "msdyn_oclanguage",
+        "ReferencingEntityNavigationPropertyName": "msdyn_customerlanguageid"
+      },
+      {
+        "ReferencingAttribute": "msdyn_loc_ocautomatedactionruleid",
+        "ReferencedEntity": "msdyn_ocautomatedactionrule",
+        "ReferencingEntityNavigationPropertyName": "msdyn_loc_ocautomatedactionruleid"
+      },
+      {
+        "ReferencingAttribute": "msdyn_presenceid",
+        "ReferencedEntity": "msdyn_presence",
+        "ReferencingEntityNavigationPropertyName": "msdyn_presenceid"
+      },
+      {
+        "ReferencingAttribute": "msdyn_systemmessageid",
+        "ReferencedEntity": "msdyn_ocsystemmessage",
+        "ReferencingEntityNavigationPropertyName": "msdyn_systemmessageid"
+      },
+      {
+        "ReferencingAttribute": "organizationid",
+        "ReferencedEntity": "organization",
+        "ReferencingEntityNavigationPropertyName": "organizationid"
+      }
+    ],
+    "ManyToManyRelationships": []
+  },
   "msdyn_ocsmschannelsetting": {
     "LogicalName": "msdyn_ocsmschannelsetting",
     "EntitySetName": "msdyn_ocsmschannelsettings",

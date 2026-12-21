@@ -160,6 +160,20 @@ namespace CcAlm.Core.Engine
                 }
             }
 
+            // Records that are part of another one (a timeout rule's messages, manifest followsParent) come
+            // with it: whenever their parent is planned, so is every one of them that differs. Moving a
+            // rule never leaves its messages behind, however the rule got into the plan.
+            foreach (var t in diff.Manifest.Tables.Where(x => !string.IsNullOrEmpty(x.FollowsParent)))
+                foreach (var r in diff.AllRecords.Where(x => x.Table == t.LogicalName))
+                {
+                    if (planned.ContainsKey(r.Ref) || !r.IsMovable || r.Managed) continue;
+                    var parent = r.DependsOn.FirstOrDefault(d => d.Table == t.FollowsParent);
+                    if (parent == null || !planned.ContainsKey(parent.Ref)) continue;
+                    planned[r.Ref] = "dependency";
+                    plannedOrder.Add(r.Ref);
+                    neededBy[r.Ref] = new List<string> { Keys.RefLabel(maps, parent.Table, parent.MatchKey, plans) };
+                }
+
             // From the table plans, which include the link tables of many-to-many relationships.
             var orderOf = plans.ToDictionary(kv => kv.Key, kv => kv.Value.Table.Order);
             var opByRef = new Dictionary<string, PlanOperation>();

@@ -428,7 +428,7 @@ namespace CcAlm.Core.Engine
                     p.Blocked = true;
                     continue;
                 }
-                p.Values[lk.Column] = new LookupValue(rf.Entity, tg);
+                p.Values[lk.Column] = lk.IdReference ? (object)tg.ToString() : new LookupValue(rf.Entity, tg);   // an id reference is plain text
             }
             return p;
         }
@@ -461,6 +461,7 @@ namespace CcAlm.Core.Engine
             {
                 if (!tplan.TargetSchema.Attributes.TryGetValue(lk.Column, out var a) || !a.Update) continue;
                 var lv = trec.GetLookup(lk.Column);
+                if (lk.IdReference) { e.Data[lk.Column] = lv?.Id.ToString(); continue; }   // restored as the text it was
                 e.Lookups[lk.Column] = lv == null ? null : new SnapshotLookup { Table = lv.Table ?? lk.Target, Id = lv.Id };
             }
             return e;

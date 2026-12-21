@@ -18,6 +18,8 @@ namespace CcAlm.Core.Engine
         /// set when the record is first written and is linked in a final pass.
         /// </summary>
         public bool Deferred { get; set; }
+        /// <summary>A text column holding the record's id (manifest idReferences): written as the id text.</summary>
+        public bool IdReference { get; set; }
     }
 
     /// <summary>A required lookup to a record provisioned per environment (an SMS number).</summary>
@@ -82,6 +84,9 @@ namespace CcAlm.Core.Engine
             var exclude = new HashSet<string>(
                 manifest.SystemColumns.Concat(manifest.ExcludeColumns).Concat(table.Exclude ?? new List<string>()).Concat(table.StripColumns ?? new List<string>())
                     .Where(c => !string.IsNullOrEmpty(c)).Select(c => Values.Bare(c).ToLowerInvariant()));
+            // A column that holds another record's id as text is a lookup here (see below), not a setting.
+            var idReferences = (table.IdReferences ?? new List<IdReference>()).Where(r => r != null && !string.IsNullOrEmpty(r.Column)).ToList();
+            foreach (var r in idReferences) exclude.Add(r.Column.ToLowerInvariant());
             var pk = source.PrimaryId;
             plan.PrimaryId = pk;
             plan.PrimaryName = source.PrimaryName;
@@ -123,6 +128,19 @@ namespace CcAlm.Core.Engine
                 {
                     plan.RequiredExternal.Add(new ExternalLookup { Column = col, Label = attr.Label });
                 }
+            }
+            // A column that names another record by its id in plain text (a timeout rule's message names
+            // its rule this way) is treated as a lookup to that record: matched, shown under it and
+            // remapped like one, and written as the target record's id. Comparer.ResolveIdReferences
+            // turns the text into a LookupValue when the records are read.
+            foreach (var r in idReferences)
+            {
+                if (!source.Attributes.TryGetValue(r.Column, out var attr) || !target.Attributes.ContainsKey(r.Column) || !byLogical.TryGetValue(r.Target, out var targetTable)) continue;
+                plan.Lookups.Add(new PlanLookup
+                {
+                    Column = r.Column, Target = r.Target, Label = attr.Label, Required = attr.Required,
+                    Writable = attr.Create || attr.Update, Deferred = targetTable.Order >= table.Order, IdReference = true,
+                });
             }
             plan.Lookups.Sort((x, y) => string.CompareOrdinal(x.Column, y.Column));
 

@@ -68,6 +68,8 @@ namespace CcAlm.Core.Engine
                 sourceRecords[t.LogicalName] = plan.Usable ? sReads.Records[t.LogicalName] : new List<Record>();
                 targetRecords[t.LogicalName] = plan.Usable ? tReads.Records[t.LogicalName] : new List<Record>();
             }
+            ResolveIdReferences(manifest, diff.TablePlans, sourceRecords);
+            ResolveIdReferences(manifest, diff.TablePlans, targetRecords);
             diff.Source = EnvData.Build("source", sourceRecords);
             diff.Target = EnvData.Build("target", targetRecords);
             Keys.SetKeys(diff.Source, diff.Target, manifest.Tables, diff.TablePlans);
@@ -124,13 +126,45 @@ namespace CcAlm.Core.Engine
             return s;
         }
 
+        /// <summary>
+        /// For tables with idReferences: the id in the text column becomes a LookupValue, so it works as
+        /// a lookup, and rows whose record no longer exists in that environment are left out (a deleted
+        /// timeout rule leaves its messages behind). Works on copies: what a compare read stays as read.
+        /// </summary>
+        static void ResolveIdReferences(Manifest manifest, IDictionary<string, TablePlan> plans, Dictionary<string, List<Record>> records)
+        {
+            foreach (var t in manifest.Tables)
+            {
+                var refs = (t.IdReferences ?? new List<IdReference>()).Where(r => r != null && !string.IsNullOrEmpty(r.Column)).ToList();
+                if (refs.Count == 0 || !plans.TryGetValue(t.LogicalName, out var plan) || !plan.Usable || !records.TryGetValue(t.LogicalName, out var rows)) continue;
+                var kept = new List<Record>();
+                foreach (var row in rows)
+                {
+                    var copy = row.Clone();
+                    var keep = true;
+                    foreach (var r in refs)
+                    {
+                        var v = copy.Get(r.Column);
+                        Guid id;
+                        if (v is LookupValue lv) id = lv.Id;
+                        else if (!Guid.TryParse(Values.Text(v).Trim().Trim('{', '}'), out id)) { keep = false; break; }
+                        var exists = records.TryGetValue(r.Target, out var targets) && targets.Any(x => x.Id == id);
+                        if (!exists) { keep = false; break; }
+                        copy.Values[r.Column] = new LookupValue(r.Target, id);
+                    }
+                    if (keep) kept.Add(copy);
+                }
+                records[t.LogicalName] = kept;
+            }
+        }
+
         static List<Record> Read(IDataverse env, TablePlan plan, TableSchema schema)
         {
             var t = plan.Table;
             // Personal and system queues: one per user, provisioned by Dataverse, never configuration.
-            var rows = string.IsNullOrEmpty(t.PersonalFilterColumn)
-                ? env.GetRecords(schema, plan.Select)
-                : env.GetRecords(schema, plan.Select, t.PersonalFilterColumn, true);
+            var rows = !string.IsNullOrEmpty(t.PersonalFilterColumn) ? env.GetRecords(schema, plan.Select, t.PersonalFilterColumn, true)
+                : t.RowFilter != null && !string.IsNullOrEmpty(t.RowFilter.Column) ? env.GetRecords(schema, plan.Select, t.RowFilter.Column, t.RowFilter.Value)
+                : env.GetRecords(schema, plan.Select);
             return rows.ToList();
         }
 

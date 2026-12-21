@@ -143,6 +143,15 @@ function New-CcSyntheticScenario {
         $d.mortgageClose = Add-CcFakeRecord $dev msdyn_ocautomatedactionrule @{ msdyn_name = 'Mortgage close'; msdyn_eventinterval = 10; msdyn_order = 3 } @{ msdyn_targetqueue = $d.mortgageQueue }
         $d.mortgageReminderLink = Add-CcFakeRecord $dev msdyn_ocautomatedactionrulesmapping @{} @{ msdyn_automatedactionruleid = $d.mortgageReminder; msdyn_liveworkstreamid = $d.mortgageChat }
         $d.mortgageCloseLink = Add-CcFakeRecord $dev msdyn_ocautomatedactionrulesmapping @{} @{ msdyn_automatedactionruleid = $d.mortgageClose; msdyn_liveworkstreamid = $d.mortgageChat }
+        # The texts the rules send, one per language. Dataverse names the rule by its id in a text
+        # column. Dev also has a message of a rule deleted since, and a system message, neither of
+        # which is a timeout rule's message.
+        $msg = { param($o, $rule, $lang, $text) Add-CcFakeRecord $o msdyn_oclocalizationdata @{ msdyn_entityname = 'msdyn_ocautomatedactionrule'; msdyn_entityrecordid = $rule; msdyn_languagecode = $lang; msdyn_localizedtext = $text; msdyn_isdefault = $false } }
+        foreach ($side in 'dev', 'test') { $ids[$side].billingReminderText = & $msg $(if ($side -eq 'dev') { $dev } else { $test }) $ids[$side].billingReminder 1033 'Are you still there?' }
+        $d.mortgageReminderText = & $msg $dev $d.mortgageReminder 1033 'Are you still there? This chat closes in 5 minutes.'
+        $d.mortgageReminderTextEs = & $msg $dev $d.mortgageReminder 1034 '¿Sigue ahí? Este chat se cerrará en 5 minutos.'
+        $d.orphanText = & $msg $dev ([guid]::NewGuid().ToString()) 1033 'Left behind by a deleted rule.'
+        $d.systemText = Add-CcFakeRecord $dev msdyn_oclocalizationdata @{ msdyn_entityname = 'msdyn_ocsystemmessage'; msdyn_entityrecordid = [guid]::NewGuid().ToString(); msdyn_languagecode = 1033; msdyn_localizedtext = 'Please wait.'; msdyn_isdefault = $false }
     }
 
     if ($Profiles) {

@@ -125,6 +125,9 @@ function Resolve-CcTablePlan {
 
     $exclude = @($Manifest.systemColumns) + @($Manifest.excludeColumns) + @($Table.exclude) + @($Table.stripColumns)
     $exclude = @($exclude | Where-Object { $_ } | ForEach-Object { ($_ -replace '^_' -replace '_value$').ToLowerInvariant() })
+    # A column that holds another record's id as text is a lookup here (see below), not a setting.
+    $idReferences = @($Table.idReferences | Where-Object { $_ })
+    $exclude += @($idReferences | ForEach-Object { ([string]$_.column).ToLowerInvariant() })
     $pk = $SourceSchema.PrimaryId
 
     $dataColumns = [System.Collections.Generic.List[string]]::new()
@@ -176,6 +179,26 @@ function Resolve-CcTablePlan {
         }
     }
 
+    # A column that names another record by its id in plain text (a timeout rule's message names its
+    # rule this way) is treated as a lookup to that record: matched, shown under it and remapped like
+    # one, and written as the target record's id. Resolve-CcIdReferences reads the id into ValueCol.
+    foreach ($ir in $idReferences) {
+        $col = [string]$ir.column
+        $attr = $SourceSchema.Attributes[$col]
+        if (-not $attr -or -not $TargetSchema.Attributes.ContainsKey($col) -or -not $TableByLogical.ContainsKey($ir.target)) { continue }
+        $lookups.Add([pscustomobject]@{
+            Column      = $col
+            ValueCol    = "_$($col)_value"
+            Target      = [string]$ir.target
+            Nav         = $null
+            Label       = $attr.Label
+            Required    = $attr.Required
+            Writable    = ($attr.Create -or $attr.Update)
+            Deferred    = ([int]$TableByLogical[$ir.target].order -ge $myOrder)
+            IdReference = $true
+        }) | Out-Null
+    }
+
     foreach ($k in $Table.matchKeys) {
         $bare = $k -replace '^_' -replace '_value$'
         if (-not $SourceSchema.Attributes.ContainsKey($bare)) {
@@ -204,6 +227,8 @@ function Resolve-CcTablePlan {
         if ($SourceSchema.Lookups.ContainsKey($sig)) { [void]$select.Add("_$($sig)_value") }
         elseif ($SourceSchema.Attributes.ContainsKey($sig)) { [void]$select.Add($sig) }
     }
+    # An id reference is read as the plain text column it is.
+    foreach ($ir in $idReferences) { if ($select.Remove("_$($ir.column)_value")) { [void]$select.Add([string]$ir.column) } }
     # A select column must exist in BOTH orgs or the read on the other side fails.
     $selectList = @($select | Where-Object {
             $bare = $_ -replace '^_' -replace '_value$'
@@ -226,6 +251,36 @@ function Resolve-CcTablePlan {
         Select           = $selectList
         SourceSchema     = $SourceSchema
         TargetSchema     = $TargetSchema
+    }
+}
+
+function Resolve-CcIdReferences {
+    <#
+    .SYNOPSIS
+        For tables with idReferences: reads the id out of the text column into _<column>_value, so it
+        works as a lookup, and leaves out rows whose record no longer exists in that environment (a
+        deleted timeout rule leaves its messages behind).
+    #>
+    param([object[]] $Tables, [hashtable] $TablePlans, [hashtable] $RecordsByTable)
+    foreach ($t in $Tables) {
+        $refs = @($t.idReferences | Where-Object { $_ })
+        $plan = $TablePlans[$t.logicalName]
+        if (-not $refs -or -not $plan -or -not $plan.Usable) { continue }
+        $rows = @($RecordsByTable[$t.logicalName])
+        foreach ($ir in $refs) {
+            $targetPlan = $TablePlans[$ir.target]
+            $ids = @{}
+            if ($targetPlan -and $targetPlan.Usable) {
+                foreach ($r in @($RecordsByTable[$ir.target])) { $ids[([string]$r.($targetPlan.PrimaryId)).ToLowerInvariant()] = $true }
+            }
+            $col = [string]$ir.column
+            $rows = @($rows | Where-Object { $_ } | ForEach-Object {
+                    $id = ([string]$_.$col).Trim().Trim('{', '}').ToLowerInvariant()
+                    $_ | Add-Member -NotePropertyName "_$($col)_value" -NotePropertyValue $id -Force
+                    if ($ids.ContainsKey($id)) { $_ }
+                })
+        }
+        $RecordsByTable[$t.logicalName] = $rows
     }
 }
 

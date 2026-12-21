@@ -78,6 +78,7 @@ function Build-CcWritePayload {
             $blocked = $true
             continue
         }
+        if ($lk.IdReference) { $payload[$lk.Column] = $targetGuid; continue }   # the id as plain text
         $set = $TablePlans[$ref.Entity].EntitySet
         $payload["$($lk.Nav)@odata.bind"] = "/$set($targetGuid)"
     }
@@ -145,6 +146,7 @@ function New-CcSnapshotEntry {
     foreach ($lk in $TablePlan.Lookups) {
         $a = $TablePlan.TargetSchema.Attributes[$lk.Column]
         if (-not $a -or -not $a.Update) { continue }
+        if ($lk.IdReference) { $data[$lk.Column] = $TargetRecord.($lk.Column); continue }
         $g = [string]$TargetRecord.($lk.ValueCol)
         $binds[$lk.Nav] = if ($g) { "/$($TablePlans[$lk.Target].EntitySet)($g)" } else { $null }
     }

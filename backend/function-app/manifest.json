@@ -244,6 +244,16 @@
       "label": "Timeout rule conditions", "group": "Workstreams", "matchKeys": ["_msdyn_automatedactionruleid_value", "_msdyn_contextvariableid_value"],
       "displayTemplate": "{_msdyn_contextvariableid_value}",
       "notes": "A context variable a timeout rule looks at, under its rule."
+    },
+    {
+      "order": 33, "stage": 13, "logicalName": "msdyn_oclocalizationdata", "item": "timeout rule message", "move": "upsert",
+      "label": "Timeout rule messages", "group": "Workstreams",
+      "rowFilter": { "column": "msdyn_entityname", "value": "msdyn_ocautomatedactionrule" },
+      "idReferences": [ { "column": "msdyn_entityrecordid", "target": "msdyn_ocautomatedactionrule" } ],
+      "followsParent": "msdyn_ocautomatedactionrule",
+      "matchKeys": ["_msdyn_entityrecordid_value", "msdyn_languagecode"],
+      "displayColumn": "msdyn_localizedtext",
+      "notes": "The text a timeout rule sends, one per language. Dataverse keeps it in its localization table and names the rule by its id in a text column, so it is read only for timeout rules, matched by rule and language, and written with the target rule's id. It comes with its rule. Messages of rules that no longer exist are left out."
     }
   ],
   "detectOnly": [

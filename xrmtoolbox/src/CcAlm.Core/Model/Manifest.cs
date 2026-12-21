@@ -82,6 +82,20 @@ namespace CcAlm.Core.Model
         [JsonProperty("label")] public string Label { get; set; }
     }
 
+    /// <summary>Only the rows whose column has this value are read (a timeout rule's messages among all messages).</summary>
+    public sealed class RowFilter
+    {
+        [JsonProperty("column")] public string Column { get; set; }
+        [JsonProperty("value")] public string Value { get; set; }
+    }
+
+    /// <summary>A text column that holds the id of a record in another table, treated as a lookup to it.</summary>
+    public sealed class IdReference
+    {
+        [JsonProperty("column")] public string Column { get; set; }
+        [JsonProperty("target")] public string Target { get; set; }
+    }
+
     public sealed class ManifestTable
     {
         [JsonProperty("order")] public int Order { get; set; }
@@ -101,6 +115,10 @@ namespace CcAlm.Core.Model
         [JsonProperty("displayTemplate")] public string DisplayTemplate { get; set; }
         [JsonProperty("displayColumn")] public string DisplayColumn { get; set; }
         [JsonProperty("personalFilterColumn")] public string PersonalFilterColumn { get; set; }
+        [JsonProperty("rowFilter")] public RowFilter RowFilter { get; set; }
+        [JsonProperty("idReferences")] public List<IdReference> IdReferences { get; set; } = new List<IdReference>();
+        /// <summary>The table whose record each row is part of: planned whenever that record is.</summary>
+        [JsonProperty("followsParent")] public string FollowsParent { get; set; }
         [JsonProperty("async")] public bool Async { get; set; }
         [JsonProperty("doubleWrite")] public bool DoubleWrite { get; set; }
         [JsonProperty("notes")] public string Notes { get; set; }

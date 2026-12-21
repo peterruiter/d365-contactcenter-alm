@@ -67,8 +67,8 @@ function Compare-CcConfig {
         foreach ($t in $manifest.tables) {
             $plan = $tablePlans[$t.logicalName]
             if (-not $plan.Usable) { $sourceRecords[$t.logicalName] = @(); $targetRecords[$t.logicalName] = @(); continue }
-            $sr = @(Get-CcRecords -Environment $source -EntitySet $plan.SourceEntitySet -Select $plan.Select)
-            $tr = @(Get-CcRecords -Environment $target -EntitySet $plan.EntitySet -Select $plan.Select)
+            $sr = @(Get-CcRecords -Environment $source -EntitySet $plan.SourceEntitySet -Select $plan.Select -RowFilter $t.rowFilter)
+            $tr = @(Get-CcRecords -Environment $target -EntitySet $plan.EntitySet -Select $plan.Select -RowFilter $t.rowFilter)
             if ($t.personalFilterColumn) {
                 # Personal and system queues: one per user, auto-provisioned, never configuration.
                 $col = $t.personalFilterColumn
@@ -79,6 +79,8 @@ function Compare-CcConfig {
             $targetRecords[$t.logicalName] = $tr
         }
 
+        Resolve-CcIdReferences -Tables $manifest.tables -TablePlans $tablePlans -RecordsByTable $sourceRecords
+        Resolve-CcIdReferences -Tables $manifest.tables -TablePlans $tablePlans -RecordsByTable $targetRecords
         $srcData = New-CcEnvData -Side 'source' -RecordsByTable $sourceRecords -TablePlans $tablePlans
         $tgtData = New-CcEnvData -Side 'target' -RecordsByTable $targetRecords -TablePlans $tablePlans
         Set-CcKeys -Source $srcData -Target $tgtData -Tables $manifest.tables -TablePlans $tablePlans

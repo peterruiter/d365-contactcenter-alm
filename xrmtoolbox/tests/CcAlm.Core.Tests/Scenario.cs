@@ -123,6 +123,17 @@ namespace CcAlm.Core.Tests
                 d["mortgageClose"] = Dev.Add("msdyn_ocautomatedactionrule", V("msdyn_name", "Mortgage close", "msdyn_eventinterval", 10L, "msdyn_order", 3L), L("msdyn_targetqueue", d["mortgageQueue"]));
                 d["mortgageReminderLink"] = Dev.Add("msdyn_ocautomatedactionrulesmapping", V(), L("msdyn_automatedactionruleid", d["mortgageReminder"], "msdyn_liveworkstreamid", d["mortgageChat"]));
                 d["mortgageCloseLink"] = Dev.Add("msdyn_ocautomatedactionrulesmapping", V(), L("msdyn_automatedactionruleid", d["mortgageClose"], "msdyn_liveworkstreamid", d["mortgageChat"]));
+                // The texts the rules send, one per language. Dataverse names the rule by its id in a
+                // text column. Dev also has a message of a rule deleted since, and a system message,
+                // neither of which is a timeout rule's message.
+                Guid Message(FakeDataverse o, string entity, Guid record, long lang, string text) => o.Add("msdyn_oclocalizationdata",
+                    V("msdyn_entityname", entity, "msdyn_entityrecordid", record.ToString(), "msdyn_languagecode", lang, "msdyn_localizedtext", text, "msdyn_isdefault", false));
+                foreach (var isDev in new[] { true, false })
+                    (isDev ? DevIds : TestIds)["billingReminderText"] = Message(isDev ? Dev : Test, "msdyn_ocautomatedactionrule", (isDev ? DevIds : TestIds)["billingReminder"], 1033L, "Are you still there?");
+                d["mortgageReminderText"] = Message(Dev, "msdyn_ocautomatedactionrule", d["mortgageReminder"], 1033L, "Are you still there? This chat closes in 5 minutes.");
+                d["mortgageReminderTextEs"] = Message(Dev, "msdyn_ocautomatedactionrule", d["mortgageReminder"], 1034L, "¿Sigue ahí? Este chat se cerrará en 5 minutos.");
+                d["orphanText"] = Message(Dev, "msdyn_ocautomatedactionrule", Guid.NewGuid(), 1033L, "Left behind by a deleted rule.");
+                d["systemText"] = Message(Dev, "msdyn_ocsystemmessage", Guid.NewGuid(), 1033L, "Please wait.");
             }
 
             if (profiles)

@@ -275,8 +275,18 @@ namespace CcAlm.Core.Tests
             Assert.Contains(T.Row(diff, rules, "Mortgage close").Ref, sel.Selected);
             Assert.DoesNotContain(T.Row(diff, rules, "Billing reminder").Ref, sel.Selected);
 
+            // A rule's messages, compared by rule and language; others are left out.
+            const string texts = "msdyn_oclocalizationdata";
+            var seen = diff.AllRecords.Where(r => r.Table == texts).Select(r => $"{r.Context}|{r.DisplayName}|{r.Status}").ToList();
+            Assert.Equal(3, seen.Count);
+            Assert.Contains("Billing reminder|Are you still there?|Equal", seen);
+            Assert.Contains("Mortgage reminder|Are you still there? This chat closes in 5 minutes.|MissingInTarget", seen);
+            Assert.Contains("Mortgage reminder|¿Sigue ahí? Este chat se cerrará en 5 minutos.|MissingInTarget", seen);
+
             var plan = session.BuildPlan(mine.Select(l => l.Ref));
             Assert.DoesNotContain(plan.Operations, o => o.Status == "blocked");
+            // They come with their rule, without being ticked.
+            Assert.Equal(2, plan.Operations.Count(o => o.Table == texts && o.AutoIncluded));
             var run = T.Run(session, plan, dry: false);
             Assert.Equal(0, run.Summary.Failed);
             var ws = s.Test.Where("msdyn_liveworkstream", "msdyn_name", "Mortgage chat").Single();
@@ -285,6 +295,11 @@ namespace CcAlm.Core.Tests
             var written = s.Test.Rows[links].Where(r => r.GetLookup("msdyn_liveworkstreamid")?.Id == ws.Id).ToList();
             Assert.Equal(2, written.Count);
             Assert.Contains(written, r => r.GetLookup("msdyn_automatedactionruleid").Id == close.Id);
+            // The messages name the target's own rule, as text.
+            var reminder = s.Test.Where(rules, "msdyn_name", "Mortgage reminder").Single();
+            var msgs = s.Test.Rows[texts].Where(r => Values.Text(r.Get("msdyn_entityrecordid")) == reminder.Id.ToString()).ToList();
+            Assert.Equal(new[] { 1033L, 1034L }, msgs.Select(r => Convert.ToInt64(r.Get("msdyn_languagecode"))).OrderBy(x => x));
+            Assert.DoesNotContain(s.Test.Rows[texts], r => Values.Text(r.Get("msdyn_localizedtext")).Contains("deleted rule") || Values.Text(r.Get("msdyn_localizedtext")) == "Please wait.");
             Assert.Equal("Verified", run.Verification.State);
         }
     }
